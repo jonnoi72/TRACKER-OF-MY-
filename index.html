@@ -1,0 +1,1058 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pastel Habit Tracker & Planner</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #fcfdfe;
+            --text-main: #4a5568;
+            --text-light: #a0aec0;
+            --border-color: #e2e8f0;
+            
+            /* Monthly Colors */
+            --color-pink: #fce7f3;
+            --color-pink-dark: #db2777;
+            
+            /* Weekly Planner New Palette */
+            --planner-bg: #f8fafc;
+            --planner-card-bg: #ffffff;
+            --planner-header-bg: #e2e8f0; 
+            --planner-accent: #64748b;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: #f8fafc;
+            color: var(--text-main);
+            padding: 20px;
+        }
+
+        /* --- LAYOUT UTILS --- */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            border: 1px solid var(--border-color);
+            margin-bottom: 40px;
+        }
+
+        .scroll-wrapper {
+            overflow-x: auto;
+            padding-bottom: 20px;
+        }
+
+        .min-width-wrapper {
+            min-width: 1200px;
+            padding: 20px;
+        }
+
+        /* --- HEADER --- */
+        .header {
+            background-color: #fff1f2;
+            padding: 20px;
+            border-bottom: 1px solid #fecdd3;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .title-group {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .month-nav-btn {
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: #f43f5e;
+            cursor: pointer;
+            padding: 0 10px;
+        }
+
+        .month-title {
+            font-size: 32px;
+            font-weight: bold;
+            color: #f43f5e;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .year-sub {
+            font-size: 20px;
+            color: #fda4af;
+            font-weight: 600;
+        }
+
+        .stats-group {
+            display: flex;
+            gap: 30px;
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #718096;
+            margin-bottom: 5px;
+        }
+
+        .stat-value {
+            font-size: 20px;
+            font-weight: bold;
+            color: #2d3748;
+        }
+
+        .progress-bar-bg {
+            width: 150px;
+            height: 10px;
+            background: #e2e8f0;
+            border-radius: 5px;
+            overflow: hidden;
+            margin-top: 5px;
+        }
+
+        .progress-bar-fill {
+            height: 100%;
+            background: #86efac;
+            width: 0%;
+            transition: width 0.5s ease;
+        }
+
+        .btn-group {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn {
+            background: white;
+            border: 1px solid #fecdd3;
+            color: #f43f5e;
+            padding: 8px 16px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            transition: background 0.2s;
+        }
+        .btn:hover { background: #fff1f2; }
+
+        /* --- MAIN GRID --- */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 220px 1fr 100px;
+            gap: 0;
+        }
+
+        /* Habit Names */
+        .habit-list { padding-top: 72px; }
+        .habit-row-name {
+            height: 40px;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            padding: 0 10px;
+            position: relative;
+        }
+        .habit-input {
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            width: 100%;
+            color: var(--text-main);
+            outline: none;
+        }
+        .habit-input:focus { color: #f43f5e; font-weight: 500; }
+        .delete-btn {
+            opacity: 0; 
+            color: #cbd5e1;
+            background: none;
+            border: none;
+            cursor: pointer;
+            margin-right: 8px;
+            font-size: 16px;
+        }
+        .habit-row-name:hover .delete-btn { opacity: 1; }
+        .delete-btn:hover { color: red; }
+
+        /* Calendar */
+        .calendar-area { position: relative; }
+        .grid-row-31 {
+            display: grid;
+            grid-template-columns: repeat(31, 1fr);
+            gap: 1px;
+        }
+        .week-header { display: flex; margin-bottom: 4px; }
+        .week-block {
+            text-align: center;
+            font-size: 11px;
+            font-weight: bold;
+            padding: 4px 0;
+            border-radius: 4px;
+            margin: 0 1px;
+            text-transform: uppercase;
+        }
+        .day-header {
+            text-align: center;
+            padding-bottom: 5px;
+            font-size: 10px;
+            color: var(--text-light);
+        }
+        .day-header span { display: block; }
+        .day-num {
+            font-weight: bold;
+            color: var(--text-main);
+            font-size: 12px;
+        }
+        .check-cell {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .custom-checkbox {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .custom-checkbox:checked::after {
+            content: '✓';
+            font-size: 14px;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Themes */
+        .theme-pink .check-cell { background-color: #fff1f2; }
+        .theme-pink .custom-checkbox:checked { background-color: #fb7185; border-color: #fb7185; }
+        .theme-orange .check-cell { background-color: #ffedd5; }
+        .theme-orange .custom-checkbox:checked { background-color: #fb923c; border-color: #fb923c; }
+        .theme-purple .check-cell { background-color: #f3e8ff; }
+        .theme-purple .custom-checkbox:checked { background-color: #c084fc; border-color: #c084fc; }
+        .theme-green .check-cell { background-color: #dcfce7; }
+        .theme-green .custom-checkbox:checked { background-color: #4ade80; border-color: #4ade80; }
+        .theme-blue .check-cell { background-color: #dbeafe; }
+        .theme-blue .custom-checkbox:checked { background-color: #60a5fa; border-color: #60a5fa; }
+
+        /* Analysis */
+        .analysis-col {
+            padding-left: 10px;
+            padding-top: 72px;
+            border-left: 1px solid var(--border-color);
+        }
+        .stat-row {
+            height: 40px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 11px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        /* Footer & Chart */
+        .footer-grid {
+            display: grid;
+            grid-template-columns: 220px 1fr 100px;
+            margin-top: 20px;
+            padding-top: 10px;
+            border-top: 1px solid var(--border-color);
+        }
+        .daily-stats-labels {
+            text-align: right;
+            padding-right: 15px;
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--text-light);
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            justify-content: flex-end;
+            padding-bottom: 10px;
+        }
+        .daily-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            font-size: 10px;
+            color: #64748b;
+            border-left: 1px solid #f1f5f9;
+            padding-bottom: 10px;
+        }
+        .percent-badge {
+            padding: 2px 4px;
+            border-radius: 4px;
+            background: #e2e8f0;
+            font-weight: bold;
+        }
+        .chart-container {
+            height: 200px;
+            background: #fff1f2;
+            border-radius: 8px;
+            margin: 20px 0;
+            padding: 10px;
+        }
+
+        /* Reflections - IMPROVED */
+        .reflections-area {
+            border-top: 1px solid var(--border-color);
+            padding-top: 20px;
+        }
+        .reflection-row {
+            display: grid;
+            grid-template-columns: 220px 1fr 100px;
+        }
+        .ref-label {
+            text-align: right;
+            padding-right: 15px;
+            font-size: 13px;
+            color: #64748b;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+        }
+        .ref-input-cell {
+            height: 30px;
+            border: 1px solid #f1f5f9;
+            background: white;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        /* No arrows, just text look */
+        .ref-input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            text-align: center;
+            font-size: 11px;
+            color: #334155;
+            background: transparent;
+            padding: 0;
+        }
+        .ref-input:focus {
+            background: #f8fafc;
+            font-weight: bold;
+            outline: none;
+        }
+
+        /* --- WEEKLY PLANNER SECTION --- */
+        .weekly-section {
+            margin-top: 40px;
+            background-color: #f1f5f9; 
+            padding: 30px;
+            border-radius: 12px;
+            border: 1px solid #cbd5e1;
+        }
+        
+        .weekly-title {
+            text-align: center;
+            font-size: 24px;
+            font-weight: bold;
+            color: #475569;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 20px;
+        }
+
+        .weekly-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 15px;
+        }
+
+        .day-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Header now contains progress info */
+        .day-card-header {
+            padding: 10px;
+            border-bottom: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .day-name {
+            font-size: 14px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        /* Progress Bar in Card Header */
+        .card-progress-container {
+            width: 100%;
+            height: 6px;
+            background: rgba(255,255,255,0.5);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-top: 2px;
+        }
+        .card-progress-bar {
+            height: 100%;
+            background: rgba(0,0,0,0.2);
+            width: 0%;
+            transition: width 0.3s;
+        }
+        .card-stats {
+            font-size: 10px;
+            opacity: 0.8;
+            font-weight: 600;
+        }
+
+        /* Different soft colors for each day */
+        .day-0 .day-card-header { background: #f0f9ff; color: #0369a1; } /* Sun */
+        .day-0 .card-progress-bar { background: #0ea5e9; }
+
+        .day-1 .day-card-header { background: #f0fdf4; color: #15803d; } /* Mon */
+        .day-1 .card-progress-bar { background: #22c55e; }
+
+        .day-2 .day-card-header { background: #fefce8; color: #a16207; } /* Tue */
+        .day-2 .card-progress-bar { background: #eab308; }
+
+        .day-3 .day-card-header { background: #fff7ed; color: #c2410c; } /* Wed */
+        .day-3 .card-progress-bar { background: #f97316; }
+
+        .day-4 .day-card-header { background: #fff1f2; color: #be123c; } /* Thu */
+        .day-4 .card-progress-bar { background: #f43f5e; }
+
+        .day-5 .day-card-header { background: #f5f3ff; color: #7e22ce; } /* Fri */
+        .day-5 .card-progress-bar { background: #a855f7; }
+
+        .day-6 .day-card-header { background: #eff6ff; color: #1d4ed8; } /* Sat */
+        .day-6 .card-progress-bar { background: #3b82f6; }
+
+        .day-tasks {
+            flex: 1;
+            padding: 5px;
+            min-height: 150px;
+        }
+
+        .weekly-task-row {
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #f1f5f9;
+            padding: 5px 0;
+        }
+
+        .weekly-input {
+            width: 100%;
+            border: none;
+            outline: none;
+            font-size: 13px;
+            color: #334155;
+            background: transparent;
+            padding: 4px;
+        }
+        
+        .weekly-input:focus {
+            background: #f8fafc;
+            color: #0f172a;
+        }
+
+        .weekly-check { margin-right: 5px; cursor: pointer; }
+
+        .weekly-add-btn {
+            width: 100%;
+            padding: 8px;
+            background: #f8fafc;
+            border: none;
+            border-top: 1px solid #e2e8f0;
+            color: #64748b;
+            font-size: 12px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .weekly-add-btn:hover { background: #e2e8f0; color: #1e293b; }
+        
+        .weekly-delete-btn {
+            background: none;
+            border: none;
+            color: #cbd5e1;
+            cursor: pointer;
+            font-size: 14px;
+            padding: 0 5px;
+        }
+        .weekly-task-row:hover .weekly-delete-btn { color: #ef4444; }
+
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <!-- HEADER -->
+        <div class="header">
+            <div class="title-group">
+                <button class="month-nav-btn" onclick="changeMonth(-1)">&#10094;</button>
+                <div>
+                    <span id="monthTitle" class="month-title">JANUARY</span>
+                    <span id="yearTitle" class="year-sub">2025</span>
+                </div>
+                <button class="month-nav-btn" onclick="changeMonth(1)">&#10095;</button>
+            </div>
+
+            <div class="stats-group">
+                <div class="stat-item">
+                    <div class="stat-label">Number of Habits</div>
+                    <div id="totalHabitsCount" class="stat-value">0</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-label">Habits Completed</div>
+                    <div id="totalCompletedCount" class="stat-value">0</div>
+                </div>
+                <div class="stat-item" style="width: 150px;">
+                    <div style="display:flex; justify-content:space-between;">
+                        <span class="stat-label">Monthly Progress</span>
+                        <span id="monthlyProgressText" class="stat-label" style="color: #4ade80;">0%</span>
+                    </div>
+                    <div class="progress-bar-bg">
+                        <div id="monthlyProgressBar" class="progress-bar-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="btn-group">
+                <button class="btn" onclick="addNewHabit()">
+                    <span>+</span> Add Habit
+                </button>
+                <button class="btn" onclick="resetData()">
+                    <span>&#128465;</span> Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- CONTENT -->
+        <div class="scroll-wrapper">
+            <div class="min-width-wrapper">
+                
+                <!-- MAIN GRID -->
+                <div class="main-grid">
+                    
+                    <!-- 1. HABIT LIST -->
+                    <div class="habit-list" id="habitNamesContainer"></div>
+
+                    <!-- 2. CALENDAR -->
+                    <div class="calendar-area">
+                        <div id="weekHeaderRow" class="week-header"></div>
+                        <div id="daysHeaderRow" class="grid-row-31" style="margin-bottom: 10px;"></div>
+                        <div id="checkboxesGrid"></div>
+                    </div>
+
+                    <!-- 3. SIDE STATS -->
+                    <div class="analysis-col">
+                        <div style="display:flex; font-size:10px; font-weight:bold; color:#718096; margin-bottom:5px;">
+                            <span style="width:30px; text-align:center;">Goal</span>
+                            <span style="width:30px; text-align:center;">Total</span>
+                        </div>
+                        <div id="analysisContainer"></div>
+                    </div>
+                </div>
+
+                <!-- ADD BTN PLACEHOLDER -->
+                <div style="padding: 10px 0 10px 10px; color: #cbd5e1; font-style: italic; font-size: 13px; border-bottom: 1px solid var(--border-color);">
+                    Add more...
+                </div>
+
+                <!-- FOOTER STATS -->
+                <div class="footer-grid">
+                    <div class="daily-stats-labels">
+                        <div>Progress %</div>
+                        <div>Complete</div>
+                        <div>Incomplete</div>
+                    </div>
+                    <div id="dailyStatsContainer" class="grid-row-31"></div>
+                    <div></div>
+                </div>
+
+                <!-- GRAPH -->
+                <div class="chart-container">
+                    <canvas id="progressChart"></canvas>
+                </div>
+
+                <!-- REFLECTIONS -->
+                <div class="reflections-area">
+                    <h3 style="text-align: center; font-size: 12px; text-transform: uppercase; color: #94a3b8; margin-bottom: 15px;">Daily Reflections</h3>
+                    
+                    <div class="reflection-row">
+                        <div class="ref-label">Mood (1-10)</div>
+                        <div id="moodRow" class="grid-row-31"></div>
+                        <div id="avgMood" style="text-align:center; padding-top:5px; font-size:12px; font-weight:bold;">-</div>
+                    </div>
+                    <div class="reflection-row">
+                        <div class="ref-label">Energy (1-10)</div>
+                        <div id="energyRow" class="grid-row-31"></div>
+                        <div id="avgEnergy" style="text-align:center; padding-top:5px; font-size:12px; font-weight:bold;">-</div>
+                    </div>
+                    <div class="reflection-row">
+                        <div class="ref-label">Motivation (1-10)</div>
+                        <div id="motivationRow" class="grid-row-31"></div>
+                        <div id="avgMotivation" style="text-align:center; padding-top:5px; font-size:12px; font-weight:bold;">-</div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- WEEKLY PLANNER SECTION -->
+        <div class="weekly-section">
+            <h2 class="weekly-title">Weekly Tasks Planner</h2>
+            <div class="weekly-grid" id="weeklyGrid"></div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT LOGIC -->
+    <script>
+        // --- CONSTANTS ---
+        const MONTH_NAMES = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+        const WEEK_DAYS = ["S", "M", "T", "W", "T", "F", "S"];
+        
+        const WEEK_THEMES = { 1: "theme-pink", 2: "theme-orange", 3: "theme-purple", 4: "theme-green", 5: "theme-blue" };
+        const WEEK_COLORS_HEX = { 1: "#fff1f2", 2: "#ffedd5", 3: "#f3e8ff", 4: "#dcfce7", 5: "#dbeafe" };
+        const WEEK_TEXT_COLORS = { 1: "#be123c", 2: "#c2410c", 3: "#7e22ce", 4: "#15803d", 5: "#1d4ed8" };
+
+        // --- STATE ---
+        let currentDate = new Date();
+        let habits = [];
+        let habitData = {}; 
+        let reflections = {}; 
+        let weeklyTasks = {}; 
+
+        // --- INIT ---
+        function init() {
+            loadData();
+            if(habits.length === 0) {
+                habits = [
+                    { id: 1, name: "Brush teeth" },
+                    { id: 2, name: "Make your bed" },
+                    { id: 3, name: "Take a 20-minute walk" },
+                    { id: 4, name: "Eat fruits/veggies" },
+                    { id: 5, name: "Read 15 minutes" },
+                    { id: 6, name: "List 3 gratitudes" }
+                ];
+            }
+            if(Object.keys(weeklyTasks).length === 0) {
+                for(let i=0; i<7; i++) weeklyTasks[i] = [];
+            }
+            render();
+            renderWeeklySection();
+        }
+
+        function loadData() {
+            const h = localStorage.getItem('pt_habits');
+            const d = localStorage.getItem('pt_data');
+            const r = localStorage.getItem('pt_reflections');
+            const w = localStorage.getItem('pt_weekly_tasks');
+            if(h) habits = JSON.parse(h);
+            if(d) habitData = JSON.parse(d);
+            if(r) reflections = JSON.parse(r);
+            if(w) weeklyTasks = JSON.parse(w);
+        }
+
+        function saveData() {
+            localStorage.setItem('pt_habits', JSON.stringify(habits));
+            localStorage.setItem('pt_data', JSON.stringify(habitData));
+            localStorage.setItem('pt_reflections', JSON.stringify(reflections));
+            localStorage.setItem('pt_weekly_tasks', JSON.stringify(weeklyTasks));
+        }
+
+        // --- RENDER MAIN TRACKER ---
+        function render() {
+            const year = currentDate.getFullYear();
+            const month = currentDate.getMonth();
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+
+            document.getElementById('monthTitle').innerText = MONTH_NAMES[month];
+            document.getElementById('yearTitle').innerText = year;
+
+            updateGridColumns(daysInMonth);
+            renderHeaders(year, month, daysInMonth);
+            renderHabits(year, month, daysInMonth);
+            renderStats(year, month, daysInMonth);
+            renderReflections(year, month, daysInMonth);
+        }
+
+        function updateGridColumns(days) {
+            const style = `repeat(${days}, 1fr)`;
+            document.querySelectorAll('.grid-row-31').forEach(el => {
+                el.style.gridTemplateColumns = style;
+            });
+        }
+
+        function renderHeaders(year, month, daysInMonth) {
+            const weekContainer = document.getElementById('weekHeaderRow');
+            const daysContainer = document.getElementById('daysHeaderRow');
+            weekContainer.innerHTML = '';
+            daysContainer.innerHTML = '';
+
+            const weeks = [
+                { id: 1, start: 1, end: 7 },
+                { id: 2, start: 8, end: 14 },
+                { id: 3, start: 15, end: 21 },
+                { id: 4, start: 22, end: 28 },
+                { id: 5, start: 29, end: 31 }
+            ];
+
+            weeks.forEach(w => {
+                if (w.start <= daysInMonth) {
+                    const end = Math.min(w.end, daysInMonth);
+                    const count = end - w.start + 1;
+                    const flexBasis = (count / daysInMonth) * 100;
+                    
+                    const el = document.createElement('div');
+                    el.className = 'week-block';
+                    el.style.width = `${flexBasis}%`;
+                    el.style.backgroundColor = WEEK_COLORS_HEX[w.id];
+                    el.style.color = WEEK_TEXT_COLORS[w.id];
+                    el.innerText = `Week ${w.id}`;
+                    weekContainer.appendChild(el);
+                }
+            });
+
+            for(let d=1; d<=daysInMonth; d++) {
+                const date = new Date(year, month, d);
+                const dayName = WEEK_DAYS[date.getDay()];
+                const el = document.createElement('div');
+                el.className = 'day-header';
+                el.innerHTML = `<span>${dayName}</span><span class="day-num">${d}</span>`;
+                daysContainer.appendChild(el);
+            }
+        }
+
+        function renderHabits(year, month, daysInMonth) {
+            const nameContainer = document.getElementById('habitNamesContainer');
+            const checkContainer = document.getElementById('checkboxesGrid');
+            const analysisContainer = document.getElementById('analysisContainer');
+            nameContainer.innerHTML = '';
+            checkContainer.innerHTML = '';
+            analysisContainer.innerHTML = '';
+
+            habits.forEach(h => {
+                const nameDiv = document.createElement('div');
+                nameDiv.className = 'habit-row-name';
+                nameDiv.innerHTML = `
+                    <button class="delete-btn" onclick="deleteHabit(${h.id})">×</button>
+                    <input class="habit-input" value="${h.name}" onchange="renameHabit(${h.id}, this.value)">
+                `;
+                nameContainer.appendChild(nameDiv);
+
+                const rowDiv = document.createElement('div');
+                rowDiv.className = 'grid-row-31';
+                let completedCount = 0;
+
+                for(let d=1; d<=daysInMonth; d++) {
+                    const key = `${year}-${month}-${d}-${h.id}`;
+                    const checked = habitData[key] || false;
+                    if(checked) completedCount++;
+
+                    const weekNum = Math.floor((d-1)/7) + 1;
+                    const themeClass = WEEK_THEMES[weekNum] || WEEK_THEMES[5];
+                    const cell = document.createElement('div');
+                    cell.className = `check-cell ${themeClass}`;
+                    cell.innerHTML = `
+                        <input type="checkbox" class="custom-checkbox" 
+                        ${checked ? 'checked' : ''} 
+                        onchange="toggleHabit('${year}-${month}-${d}', ${h.id}, this.checked)">
+                    `;
+                    rowDiv.appendChild(cell);
+                }
+                checkContainer.appendChild(rowDiv);
+
+                const percent = Math.round((completedCount/daysInMonth)*100);
+                const statDiv = document.createElement('div');
+                statDiv.className = 'stat-row';
+                statDiv.innerHTML = `
+                    <div style="width:30px; text-align:center; color:#cbd5e1;">${daysInMonth}</div>
+                    <div style="width:30px; text-align:center; font-weight:bold;">${completedCount}</div>
+                    <div style="flex:1; height:6px; background:#f1f5f9; border-radius:3px; overflow:hidden;">
+                        <div style="width:${percent}%; height:100%; background:#86efac;"></div>
+                    </div>
+                `;
+                analysisContainer.appendChild(statDiv);
+            });
+        }
+
+        function renderReflections(year, month, daysInMonth) {
+            const types = ['mood', 'energy', 'motivation'];
+            types.forEach(type => {
+                const row = document.getElementById(`${type}Row`);
+                if(!row) return;
+                row.innerHTML = '';
+                
+                let sum = 0;
+                let count = 0;
+
+                for(let d=1; d<=daysInMonth; d++) {
+                    const key = `${year}-${month}-${d}-${type}`;
+                    const val = reflections[key] || '';
+                    if(val) {
+                        sum += parseInt(val);
+                        count++;
+                    }
+                    const cell = document.createElement('div');
+                    cell.className = 'ref-input-cell';
+                    // Changed to text input with validation logic
+                    cell.innerHTML = `
+                        <input type="text" inputmode="numeric" class="ref-input" 
+                        value="${val}" 
+                        oninput="validateAndSaveReflection('${year}-${month}-${d}', '${type}', this)" 
+                        onblur="renderReflections(${year}, ${month}, ${daysInMonth})">
+                    `;
+                    row.appendChild(cell);
+                }
+
+                const avg = count > 0 ? (sum/count).toFixed(1) : '-';
+                document.getElementById(`avg${type.charAt(0).toUpperCase() + type.slice(1)}`).innerText = avg;
+            });
+        }
+
+        // Validate 1-10 range and save
+        function validateAndSaveReflection(date, type, inputEl) {
+            let val = inputEl.value;
+            if(val === '') {
+                saveReflection(date, type, '');
+                return;
+            }
+            // Allow only numbers
+            val = val.replace(/[^0-9]/g, '');
+            if(val) {
+                let num = parseInt(val);
+                if(num > 10) num = 10;
+                if(num < 1) num = 1;
+                val = num.toString();
+            }
+            inputEl.value = val;
+            saveReflection(date, type, val);
+            
+            // Just update UI average text directly for better UX without full re-render on every keystroke
+            // (Full re-render happens on blur)
+        }
+
+        function saveReflection(date, type, val) {
+            reflections[`${date}-${type}`] = val;
+            saveData();
+        }
+
+        // --- WEEKLY PLANNER RENDER ---
+        function renderWeeklySection() {
+            const grid = document.getElementById('weeklyGrid');
+            grid.innerHTML = '';
+            const dayNamesFull = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+            
+            for(let i=0; i<7; i++) {
+                const dayTasks = weeklyTasks[i] || [];
+                const completed = dayTasks.filter(t => t.done).length;
+                const total = dayTasks.length;
+                const percent = total === 0 ? 0 : Math.round((completed / total) * 100);
+
+                const card = document.createElement('div');
+                card.className = `day-card day-${i}`;
+                
+                let tasksHtml = '';
+                dayTasks.forEach((task, index) => {
+                    tasksHtml += `
+                        <div class="weekly-task-row">
+                            <input type="checkbox" class="weekly-check" 
+                                ${task.done ? 'checked' : ''} 
+                                onchange="toggleWeeklyTask(${i}, ${index}, this.checked)">
+                            <input type="text" class="weekly-input" value="${task.text}" 
+                                placeholder="Task..." 
+                                onchange="updateWeeklyTaskText(${i}, ${index}, this.value)">
+                            <button class="weekly-delete-btn" onclick="deleteWeeklyTask(${i}, ${index})">×</button>
+                        </div>
+                    `;
+                });
+
+                card.innerHTML = `
+                    <div class="day-card-header">
+                        <div class="day-name">${dayNamesFull[i]}</div>
+                        <div class="card-stats">${completed}/${total} Done</div>
+                        <div class="card-progress-container">
+                            <div class="card-progress-bar" style="width: ${percent}%"></div>
+                        </div>
+                    </div>
+                    <div class="day-tasks">
+                        ${tasksHtml}
+                    </div>
+                    <button class="weekly-add-btn" onclick="addWeeklyTask(${i})">+ Add Task</button>
+                `;
+                grid.appendChild(card);
+            }
+        }
+
+        // --- ACTIONS ---
+        function toggleHabit(date, id, checked) {
+            habitData[`${date}-${id}`] = checked;
+            saveData();
+            render(); 
+        }
+
+        function renameHabit(id, val) {
+            const h = habits.find(x => x.id === id);
+            if(h) { h.name = val; saveData(); }
+        }
+
+        function addNewHabit() {
+            const newId = habits.length ? Math.max(...habits.map(h=>h.id))+1 : 1;
+            habits.push({ id: newId, name: 'New Habit' });
+            saveData();
+            render();
+        }
+
+        function deleteHabit(id) {
+            if(confirm('Delete habit?')) {
+                habits = habits.filter(h => h.id !== id);
+                saveData();
+                render();
+            }
+        }
+
+        function changeMonth(delta) {
+            currentDate.setMonth(currentDate.getMonth() + delta);
+            render();
+        }
+
+        function resetData() {
+            if(confirm('Reset all data?')) {
+                localStorage.removeItem('pt_habits');
+                localStorage.removeItem('pt_data');
+                localStorage.removeItem('pt_reflections');
+                localStorage.removeItem('pt_weekly_tasks');
+                habits = []; habitData = {}; reflections = {}; weeklyTasks = {};
+                init();
+            }
+        }
+
+        // Weekly Actions
+        function addWeeklyTask(dayIndex) {
+            if(!weeklyTasks[dayIndex]) weeklyTasks[dayIndex] = [];
+            weeklyTasks[dayIndex].push({ text: "", done: false });
+            saveData();
+            renderWeeklySection();
+        }
+        function deleteWeeklyTask(dayIndex, taskIndex) {
+            weeklyTasks[dayIndex].splice(taskIndex, 1);
+            saveData();
+            renderWeeklySection();
+        }
+        function updateWeeklyTaskText(dayIndex, taskIndex, text) {
+            weeklyTasks[dayIndex][taskIndex].text = text;
+            saveData();
+        }
+        function toggleWeeklyTask(dayIndex, taskIndex, isDone) {
+            weeklyTasks[dayIndex][taskIndex].done = isDone;
+            saveData();
+            renderWeeklySection(); // Re-render to update progress bar
+        }
+
+        // Chart Helper
+        function renderStats(year, month, daysInMonth) {
+            const container = document.getElementById('dailyStatsContainer');
+            container.innerHTML = '';
+            
+            let totalHabits = habits.length;
+            let grandTotalExpected = totalHabits * daysInMonth;
+            let grandTotalCompleted = 0;
+            let dailyPercents = [];
+
+            for(let d=1; d<=daysInMonth; d++) {
+                let dayCompleted = 0;
+                let dayIncomplete = 0;
+                habits.forEach(h => {
+                    if(habitData[`${year}-${month}-${d}-${h.id}`]) {
+                        dayCompleted++; grandTotalCompleted++;
+                    } else { dayIncomplete++; }
+                });
+                const pct = totalHabits > 0 ? Math.round((dayCompleted/totalHabits)*100) : 0;
+                dailyPercents.push(pct);
+                let bg = "#fee2e2"; 
+                if(pct > 40) bg = "#ffedd5"; 
+                if(pct > 75) bg = "#dcfce7";
+                const el = document.createElement('div');
+                el.className = 'daily-col';
+                el.innerHTML = `<div class="percent-badge" style="background:${bg}">${pct}%</div><div>${dayCompleted}</div><div>${dayIncomplete}</div>`;
+                container.appendChild(el);
+            }
+            document.getElementById('totalHabitsCount').innerText = totalHabits;
+            document.getElementById('totalCompletedCount').innerText = grandTotalCompleted;
+            const monthPct = grandTotalExpected > 0 ? ((grandTotalCompleted/grandTotalExpected)*100).toFixed(1) : "0.0";
+            document.getElementById('monthlyProgressText').innerText = monthPct + "%";
+            document.getElementById('monthlyProgressBar').style.width = monthPct + "%";
+            drawChart(dailyPercents, daysInMonth);
+        }
+
+        let myChart = null;
+        function drawChart(data, days) {
+            const ctx = document.getElementById('progressChart');
+            if(!ctx) return;
+            if(myChart) myChart.destroy();
+            const labels = Array.from({length: days}, (_, i) => i+1);
+            if(typeof Chart === 'undefined') { ctx.style.display = 'none'; return; }
+            myChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Progress',
+                        data: data,
+                        borderColor: '#f472b6',
+                        backgroundColor: 'rgba(244, 114, 182, 0.2)',
+                        borderWidth: 2,
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { display: false, min: 0, max: 100 }, x: { grid: { display: false } } }
+                }
+            });
+        }
+
+        // START
+        init();
+
+    </script>
+</body>
+  </html>
